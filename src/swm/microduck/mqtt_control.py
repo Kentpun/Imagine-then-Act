@@ -27,7 +27,7 @@ YAW_MIN = -0.8
 YAW_MAX = 0.8
 YAW_EPS = 1e-6
 
-DEFAULT_BROKER = "broker.emqx.io"
+DEFAULT_BROKER = "127.0.0.1"
 DEFAULT_PORT = 1883
 DEFAULT_RATE_HZ = 10.0
 
@@ -178,7 +178,7 @@ class MqttVelocityClient:
             return
         import paho.mqtt.client as mqtt
 
-        # Match microduck_demo_part1: MQTT v5, unique client id, wait until connected.
+        # Match microduck_demo_part1: MQTT v3.1.1, unique client id, wait until connected.
         # Publishing before CONNACK drops the messages, so the duck never moves.
         client_id = f"swm-microduck-{self.session.session_id}-{uuid.uuid4().hex[:8]}"
         connected = threading.Event()
@@ -193,10 +193,11 @@ class MqttVelocityClient:
                 connected.set()
 
         try:
+            # Prefer MQTT v3.1.1 for broader broker compatibility.
             self._client = mqtt.Client(
                 callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
                 client_id=client_id,
-                protocol=mqtt.MQTTv5,
+                protocol=mqtt.MQTTv311,
             )
         except (AttributeError, TypeError):
             self._client = mqtt.Client(client_id=client_id)

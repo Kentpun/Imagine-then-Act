@@ -19,7 +19,7 @@ These replace the weaker “call everything an ablation” story with single-fac
 From the repo root on a login node (after `data/processed/` exists or will be prepared by the job):
 
 ```bash
-sbatch --array=0-3 scripts/superpod_strong_ablations.sbatch
+sbatch --array=0-3 scripts/train/superpod_strong_ablations.sbatch
 ```
 
 Array map:
@@ -34,7 +34,7 @@ Array map:
 One task only:
 
 ```bash
-sbatch --array=0 scripts/superpod_strong_ablations.sbatch
+sbatch --array=0 scripts/train/superpod_strong_ablations.sbatch
 ```
 
 ## Outputs

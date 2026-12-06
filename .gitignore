@@ -20,3 +20,6 @@ wandb/
 *.egg-info/
 dist/
 build/
+
+# Local/training helpers (machine-specific paths, SuperPOD accounts, etc.)
+scripts/train/

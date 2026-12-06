@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 # Allow running without editable install
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from swm.microduck.mqtt_control import (  # noqa: E402

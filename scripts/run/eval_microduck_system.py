@@ -5,10 +5,11 @@ Compares 7 controllers on identical seeded episodes per task:
   1. random: uniform legal (vx, yaw[/kick]) command
   2. blind_heuristic: image-blind constant forward command (B1 analog)
   3. zero_shot_policy: base frozen Qwen3-VL-2B direct action policy
-  4. react_vlm: base Qwen3-VL-2B ReAct (verbal Thought -> Action)
-  5. direct_policy: equal-compute fine-tuned VLA LoRA (--policy_checkpoint)
-  6. imagine_lora: Imagine-then-Act semantic world model LoRA (--checkpoint)
-  7. privileged_oracle: ground-truth scene geometry upper bound
+  4. react_vlm: base Qwen3-VL-2B ReAct (verbal Thought -> Action, zero-shot)
+  5. react_lora: equal-compute fine-tuned ReAct LoRA (--react_checkpoint)
+  6. direct_policy: equal-compute fine-tuned VLA LoRA (--policy_checkpoint)
+  7. imagine_lora: Imagine-then-Act semantic world model LoRA (--checkpoint)
+  8. privileged_oracle: ground-truth scene geometry upper bound
 
 Evaluates one VLM checkpoint in VRAM at a time over pre-sampled initial scenes
 so memory stays low (~6 GB) and incremental JSON progress is saved continuously.
@@ -52,6 +53,11 @@ def parse_args() -> argparse.Namespace:
         "--policy_checkpoint",
         default=None,
         help="Equal-compute MicroDuck direct-policy VLA LoRA (B4_direct_policy)",
+    )
+    p.add_argument(
+        "--react_checkpoint",
+        default=None,
+        help="Equal-compute MicroDuck fine-tuned ReAct LoRA (B5b_react_lora)",
     )
     p.add_argument(
         "--skip_base_vlm",
@@ -158,6 +164,12 @@ def main() -> None:
         if cand_pol.exists():
             pol_ckpt = str(cand_pol)
 
+    react_ckpt = args.react_checkpoint
+    if react_ckpt is None:
+        cand_react = Path("outputs/microduck_react/checkpoint-final")
+        if cand_react.exists():
+            react_ckpt = str(cand_react)
+
     # Pre-sample identical initial scenes across every controller
     episodes: dict[TaskKind, list[Any]] = {
         task: [
@@ -176,6 +188,7 @@ def main() -> None:
         "seed": args.seed,
         "semantic_checkpoint": ckpt,
         "policy_checkpoint": pol_ckpt,
+        "react_checkpoint": react_ckpt,
         "planner_mode": args.planner_mode,
         "score_mode": args.score_mode,
         "tasks": {t: {} for t in tasks},
@@ -240,6 +253,7 @@ def main() -> None:
     need_vlm = (
         (not args.skip_base_vlm)
         or (pol_ckpt and Path(pol_ckpt).exists())
+        or (react_ckpt and Path(react_ckpt).exists())
         or (ckpt and Path(ckpt).exists())
     )
     if need_vlm:
@@ -290,7 +304,24 @@ def main() -> None:
             del base_model, base_proc
             _free_vram()
 
-        # 3. Equal-compute fine-tuned VLA (direct_policy)
+        # 3. Equal-compute fine-tuned ReAct (Thought + Action LoRA)
+        if react_ckpt and Path(react_ckpt).exists():
+            react_model, react_proc = load_finetuned(cfg, react_ckpt)
+            _evaluate_controller(
+                "react_lora",
+                lambda task, _rng: lambda s, _step: predict_microduck_react_action(
+                    react_model,
+                    react_proc,
+                    render_topdown(s),
+                    TASK_PROMPTS[task],
+                    allow_kick=True,
+                )[0],
+                repeat=args.action_repeat,
+            )
+            del react_model, react_proc
+            _free_vram()
+
+        # 4. Equal-compute fine-tuned VLA (direct_policy)
         if pol_ckpt and Path(pol_ckpt).exists():
             pol_model, pol_proc = load_finetuned(cfg, pol_ckpt)
             _evaluate_controller(
@@ -307,7 +338,7 @@ def main() -> None:
             del pol_model, pol_proc
             _free_vram()
 
-        # 4. Imagine-then-Act semantic world model LoRA
+        # 5. Imagine-then-Act semantic world model LoRA
         if ckpt and Path(ckpt).exists():
             from swm.microduck.planner import MicroDuckImaginationPlanner
 

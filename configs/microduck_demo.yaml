@@ -55,7 +55,7 @@ mqtt:
   enabled: true
   dry_run: false
   session_env: .demo/session.env
-  host: broker.emqx.io
+  host: 127.0.0.1
   port: 1883
   session_id: null
   duration_s: 3.0

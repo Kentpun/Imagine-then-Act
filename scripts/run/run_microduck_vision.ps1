@@ -5,9 +5,9 @@
 # Then point -Frame at the simulator's zone.ppm (a shared folder or a copy of the repo).
 #
 # Examples:
-#   powershell -ExecutionPolicy Bypass -File .\scripts\run_microduck_vision.ps1
-#   powershell -ExecutionPolicy Bypass -File .\scripts\run_microduck_vision.ps1 -Frame \\mac\microduck\zone.ppm
-#   powershell -ExecutionPolicy Bypass -File .\scripts\run_microduck_vision.ps1 -LoraPython C:\venv\Scripts\python.exe
+#   powershell -ExecutionPolicy Bypass -File .\scripts\run\run_microduck_vision.ps1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\run\run_microduck_vision.ps1 -Frame \\mac\microduck\zone.ppm
+#   powershell -ExecutionPolicy Bypass -File .\scripts\run\run_microduck_vision.ps1 -LoraPython C:\venv\Scripts\python.exe
 
 param(
     [string]$Frame = "",
@@ -17,7 +17,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$RepoRoot = (Resolve-Path (Join-Path (Split-Path -Parent $PSScriptRoot) "..")).Path
 $DemoVision = Join-Path (Split-Path $RepoRoot -Parent) "microduck_demo_part1\.demo\vision\zone.ppm"
 
 if (-not $Frame) { $Frame = $DemoVision }

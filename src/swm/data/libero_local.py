@@ -67,7 +67,7 @@ class LiberoV3FrameDataset:
         if not videos_dir.is_dir():
             raise FileNotFoundError(
                 f"Missing camera videos at {videos_dir}. "
-                "Re-download with scripts/download_data.py so the videos/ tree is present."
+                "Re-download with scripts/train/download_data.py so the videos/ tree is present."
             )
 
         self.info = json.loads(info_path.read_text(encoding="utf-8"))

@@ -62,6 +62,36 @@ def format_libero_policy_target(action: Sequence[float]) -> str:
     return f"dx={dx:+.3f}; dy={dy:+.3f}; dz={dz:+.3f}; gripper={grip}"
 
 
+def synthesize_libero_thought(action: Sequence[float], task: str = "") -> str:
+    """Deterministic short Thought for equal-compute ReAct SFT (no extra LLM)."""
+    a = [float(x) for x in action] + [0.0] * 7
+    dx, dy, dz = a[0], a[1], a[2]
+    grip = "close" if a[6] >= 0.5 else "open"
+    parts: list[str] = []
+    if abs(dx) >= 0.01 or abs(dy) >= 0.01:
+        parts.append("shift the end-effector in the plane")
+    if abs(dz) >= 0.01:
+        parts.append("raise the gripper" if dz > 0 else "lower the gripper")
+    if grip == "close":
+        parts.append("close the gripper to grasp")
+    else:
+        parts.append("keep the gripper open")
+    if not parts:
+        parts.append("hold position briefly")
+    goal = (task or "the manipulation goal").strip().rstrip(".")
+    return (
+        f"To progress on '{goal}', I should {', then '.join(parts)} "
+        f"with dx={dx:+.3f}, dy={dy:+.3f}, dz={dz:+.3f}."
+    )
+
+
+def format_libero_react_target(action: Sequence[float], task: str = "") -> str:
+    """Supervised ReAct answer: Thought line + Action line."""
+    thought = synthesize_libero_thought(action, task=task)
+    act = format_libero_policy_target(action)
+    return f"Thought: {thought}\nAction: {act}"
+
+
 def parse_libero_policy_action(text: str) -> list[float] | None:
     dx_m = _DX_RE.search(text or "")
     dy_m = _DY_RE.search(text or "")
@@ -114,6 +144,106 @@ def format_microduck_policy_target(action: Sequence[float]) -> str:
     if grip >= 0.5 or abs(yaw - 9.0) < 1e-6:
         return "vx=0.00; yaw=+0.00; kick=yes"
     return f"vx={max(0.0, vx):.2f}; yaw={yaw:+.2f}; kick=no"
+
+
+def synthesize_microduck_thought(
+    action: Sequence[float],
+    task: str = "",
+    *,
+    task_kind: str | None = None,
+    scene_state: dict | None = None,
+    skill: str | None = None,
+) -> str:
+    """Deterministic short Thought for equal-compute MicroDuck ReAct SFT."""
+    a = [float(x) for x in action] + [0.0] * 7
+    vx, yaw, grip = a[0], a[1], a[6]
+    is_kick = grip >= 0.5 or abs(yaw - 9.0) < 1e-6 or str(skill or "").lower() == "kick"
+    kind = (task_kind or "").lower()
+    goal = (task or "the biped goal").strip().rstrip(".")
+
+    # Prefer geometry-aware Thoughts when scene_state is present.
+    if scene_state:
+        duck_x = float(scene_state.get("duck_x", 0.0))
+        duck_y = float(scene_state.get("duck_y", 0.0))
+        ball_x = float(scene_state.get("ball_x", 0.0))
+        ball_y = float(scene_state.get("ball_y", 0.0))
+        zone_cx = float(scene_state.get("zone_cx", 0.0))
+        zone_cy = float(scene_state.get("zone_cy", 0.0))
+        zone_r = float(scene_state.get("zone_r", 0.35))
+        zone_b_x = float(scene_state.get("zone_b_x", 1.0))
+        zone_b_y = float(scene_state.get("zone_b_y", 0.5))
+        goal_x = float(scene_state.get("goal_x", 1.2))
+        goal_y = float(scene_state.get("goal_y", 0.0))
+        ball_in = (ball_x - zone_cx) ** 2 + (ball_y - zone_cy) ** 2 <= zone_r**2
+        if kind == "walk_ab":
+            dist = ((duck_x - zone_b_x) ** 2 + (duck_y - zone_b_y) ** 2) ** 0.5
+            if dist < 0.3 and abs(vx) < 0.05 and not is_kick:
+                return f"Zone B is already reached for '{goal}', so I should hold still."
+            if abs(yaw) > 0.05:
+                turn = "left" if yaw > 0 else "right"
+                return f"I am not aligned with zone B, so I should turn {turn} then walk."
+            return "I am roughly facing zone B, so I should walk forward to close the gap."
+        if kind in ("keep_zone", "conditional"):
+            if ball_in and abs(vx) < 0.05 and not is_kick:
+                return (
+                    f"The ball is already inside the green circle for '{goal}', "
+                    "so I should hold to avoid knocking it out."
+                )
+            if ball_in and abs(vx) >= 0.05:
+                return (
+                    "The ball is inside the circle; walking risks pushing it out, "
+                    "but the logged command still advances."
+                )
+            if abs(yaw) > 0.05:
+                turn = "left" if yaw > 0 else "right"
+                return "The ball is outside the circle; I should turn to approach and push it in."
+            return "The ball is outside the circle; I should walk toward it and herd it inward."
+        if kind == "kick_goal":
+            d_ball = ((duck_x - ball_x) ** 2 + (duck_y - ball_y) ** 2) ** 0.5
+            if is_kick:
+                return (
+                    f"I am close to the ball (dist≈{d_ball:.2f}) and aligned toward the goal, "
+                    "so I should kick."
+                )
+            if abs(yaw) > 0.05:
+                turn = "left" if yaw > 0 else "right"
+                return "I need a better duck→ball→goal alignment, so I should turn first."
+            return (
+                f"I should walk toward the ball/goal line (ball dist≈{d_ball:.2f}, "
+                f"goal≈({goal_x:.1f},{goal_y:.1f}))."
+            )
+
+    if is_kick:
+        return f"For '{goal}', I should kick the orange ball toward the goal."
+    if abs(vx) < 0.05 and abs(yaw) < 0.05:
+        return f"For '{goal}', holding still is the safest next command."
+    if abs(yaw) > 0.05 and abs(vx) < 0.05:
+        turn = "left" if yaw > 0 else "right"
+        return f"For '{goal}', I should turn {turn} to improve heading."
+    if abs(yaw) > 0.05:
+        turn = "left" if yaw > 0 else "right"
+        return f"For '{goal}', I should walk while turning {turn}."
+    return f"For '{goal}', I should walk straight forward."
+
+
+def format_microduck_react_target(
+    action: Sequence[float],
+    task: str = "",
+    *,
+    task_kind: str | None = None,
+    scene_state: dict | None = None,
+    skill: str | None = None,
+) -> str:
+    """Supervised ReAct answer: Thought line + Action line."""
+    thought = synthesize_microduck_thought(
+        action,
+        task=task,
+        task_kind=task_kind,
+        scene_state=scene_state,
+        skill=skill,
+    )
+    act = format_microduck_policy_target(action)
+    return f"Thought: {thought}\nAction: {act}"
 
 
 def parse_microduck_policy_action(

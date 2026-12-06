@@ -1,9 +1,9 @@
-# Windows Qwen3-VL-2B Imagine-then-Act Planner Launcher (Terminal 2 — RTX 3060 Ti 8GB VRAM)
+# Windows Imagine-then-Act planner launcher (Terminal 2).
 # Usage:
-#   .\scripts\run_microduck_raw_demo.ps1 [shuttle_ab|walk_ab|keep_zone|conditional|kick_goal] [--4bit]
+#   .\scripts\run\run_microduck_raw_demo.ps1 [shuttle_ab|walk_ab|keep_zone|conditional|kick_goal] [--4bit]
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = Split-Path -Parent $PSScriptRoot
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $RepoRoot
 $env:PYTHONPATH = "$RepoRoot\src;$env:PYTHONPATH"
 $env:PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True"

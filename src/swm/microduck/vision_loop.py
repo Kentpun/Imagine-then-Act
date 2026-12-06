@@ -150,7 +150,7 @@ def _check_checkpoint_vintage(checkpoint: Path) -> None:
             print(
                 "\n[NOTE] Local adapter_model.safetensors is older than train_history.json "
                 "(likely Regime-1 pure-expert weights, which tie on progress=up).\n"
-                "       Connect to HKUST VPN and run `bash scripts/sync_regime2_checkpoint.sh` "
+                "       Connect to HKUST VPN and run `bash scripts/train/sync_regime2_checkpoint.sh` "
                 "to pull the Regime-2 mixed-play weights from SuperPOD.\n",
                 flush=True,
             )

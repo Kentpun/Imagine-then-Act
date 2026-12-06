@@ -8,7 +8,7 @@ cd ../microduck_demo_part1 && MICRODUCK_SKIP_VLM=1 ./scripts/run_simulator.sh --
 
 # Terminal 2 — Imagine-then-Act with the LIBERO semantic LoRA
 cd ../semantic-world-model
-./scripts/run_microduck_vision.sh \
+./scripts/run/run_microduck_vision.sh \
   --mode imagine \
   --checkpoint outputs/superpod/checkpoint-final \
   --config configs/microduck_demo.yaml
@@ -144,7 +144,7 @@ In a second terminal, start the real-time tracker. It does not load Qwen. The he
 
 ```bash
 cd semantic-world-model
-bash scripts/run_microduck_vision.sh
+bash scripts/run/run_microduck_vision.sh
 ```
 
 `--vlm` runs the LoRA on each frame instead. On this Mac that decision takes minutes, so the duck cannot walk in real time that way. The measured LoRA result remains the LIBERO eval.
@@ -163,7 +163,7 @@ _02. Project/semantic-world-model
 From `semantic-world-model`, finish the install (Python 3.12 via `uv`, walking-policy download, shared session file):
 
 ```bash
-bash scripts/setup_microduck_sim.sh
+bash scripts/run/setup_microduck_sim.sh
 ```
 
 That script installs `uv` if it is missing, runs the simulator’s `bootstrap.sh`, and links:
@@ -190,7 +190,7 @@ cd "../microduck_demo_part1"
 
 ```bash
 cd semantic-world-model
-bash scripts/run_microduck_demo.sh --checkpoint outputs/superpod/checkpoint-final
+bash scripts/run/run_microduck_demo.sh --checkpoint outputs/superpod/checkpoint-final
 ```
 
 Open the URL Streamlit prints (port 8502). Then:
@@ -206,13 +206,13 @@ The duck in Terminal 1 should walk for the stream duration (default 3 seconds) a
 A preset without the planner (same session file):
 
 ```bash
-python scripts/microduck_send.py forward --duration 3
+python scripts/run/microduck_send.py forward --duration 3
 ```
 
 Dry-run prints the payload and does not touch the broker:
 
 ```bash
-python scripts/microduck_send.py forward --duration 3 --dry-run
+python scripts/run/microduck_send.py forward --duration 3 --dry-run
 ```
 
 ---

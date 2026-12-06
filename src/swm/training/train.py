@@ -49,7 +49,7 @@ def main() -> None:
     val_path = processed / "val.jsonl"
     if not train_path.is_file() or train_path.stat().st_size == 0:
         raise SystemExit(
-            f"Missing/empty {train_path}. Run scripts/prepare_dataset.py first."
+            f"Missing/empty {train_path}. Run scripts/train/prepare_dataset.py first."
         )
 
     include_action = bool(cfg.get("data", {}).get("include_action", True))
@@ -70,7 +70,7 @@ def main() -> None:
         val_ds = train_ds
     if len(train_ds) == 0:
         raise SystemExit(
-            "No training rows found. Run scripts/prepare_dataset.py first."
+            "No training rows found. Run scripts/train/prepare_dataset.py first."
         )
 
     max_train_samples = cfg["train"].get("max_train_samples")

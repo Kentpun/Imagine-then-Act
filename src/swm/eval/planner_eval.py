@@ -513,6 +513,12 @@ def parse_args() -> argparse.Namespace:
         help="Equal-compute direct-policy LoRA checkpoint for B4_direct_policy.",
     )
     p.add_argument(
+        "--react_checkpoint",
+        type=str,
+        default=None,
+        help="Equal-compute fine-tuned ReAct LoRA checkpoint for B5b_react_lora.",
+    )
+    p.add_argument(
         "--action_cmd_checkpoint",
         type=str,
         default=None,
@@ -680,6 +686,25 @@ def main() -> None:
         scorers["B4_direct_policy"] = b4
     elif policy_ckpt:
         print(f"Note: policy_checkpoint {policy_ckpt} not found yet; skipping B4_direct_policy.")
+
+    react_ckpt = args.react_checkpoint or cfg.get("eval", {}).get("react_checkpoint")
+    if react_ckpt and Path(react_ckpt).exists():
+        print(f"Loading equal-compute fine-tuned ReAct LoRA for B5b: {react_ckpt}")
+        react_model, react_proc = load_finetuned(cfg, react_ckpt)
+
+        def b5b(acts, img, task, _m=react_model, _p=react_proc, _dom=args.domain):
+            return score_react_policy(
+                acts,
+                model=_m,
+                processor=_p,
+                image=img,
+                task=task,
+                domain=_dom,
+            )
+
+        scorers["B5b_react_lora"] = b5b
+    elif react_ckpt:
+        print(f"Note: react_checkpoint {react_ckpt} not found yet; skipping B5b_react_lora.")
 
     act_cmd_ckpt = args.action_cmd_checkpoint or cfg.get("eval", {}).get(
         "action_cmd_checkpoint"
