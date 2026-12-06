@@ -72,8 +72,8 @@ Answer:
 
 ## 4. Data pipeline
 
-1. Download LIBERO: `python scripts/download_data.py`
-2. Build transitions: `python scripts/prepare_dataset.py`
+1. Download LIBERO: `python scripts/train/download_data.py`
+2. Build transitions: `python scripts/train/prepare_dataset.py`
    - Sample frames every `stride` steps (default 5)
    - Write `data/processed/{train,val}.jsonl` + cached JPEG frames
 3. Train / val split: by **episode id** (not random frames) to avoid leakage
@@ -125,14 +125,15 @@ semantic-world-model/
 │   ├── default.yaml
 │   └── microduck_demo.yaml
 ├── scripts/
-│   ├── download_data.py
-│   ├── prepare_dataset.py
-│   ├── prepare_microduck_smoke.py
-│   ├── microduck_send.py      # MQTT velocity CLI
-│   ├── train.sh
-│   ├── eval.sh
-│   ├── run_demo.sh
-│   └── run_microduck_demo.sh
+│   ├── run/                   # demos, eval, inference
+│   │   ├── microduck_send.py
+│   │   ├── eval.sh
+│   │   ├── run_demo.sh
+│   │   └── run_microduck_demo.sh
+│   └── train/                 # local/training helpers (gitignored)
+│       ├── download_data.py
+│       ├── prepare_dataset.py
+│       └── train.sh
 ├── src/swm/
 │   ├── data/
 │   ├── models/
@@ -158,15 +159,15 @@ pip install -e .
 pip install -r requirements.txt
 
 # 1) data
-python scripts/download_data.py --repo_id lerobot/libero
-python scripts/prepare_dataset.py --config configs/default.yaml
+python scripts/train/download_data.py --repo_id lerobot/libero
+python scripts/train/prepare_dataset.py --config configs/default.yaml
 
 # 2) train (RTX 3090/4090)
-bash scripts/train.sh
+bash scripts/train/train.sh
 
 # 3) eval + demo
-bash scripts/eval.sh
-bash scripts/run_demo.sh
+bash scripts/run/eval.sh
+bash scripts/run/run_demo.sh
 ```
 
 **VRAM tips if OOM**
@@ -194,8 +195,8 @@ Separate stretch track. Does not replace LIBERO metrics. Walking remains the **O
 | Mode | What | Command / link |
 | --- | --- | --- |
 | B0 | Browser simulator | https://huggingface.co/spaces/pollen-robotics/microduck-simulator |
-| B1 | Streamlit planner (mock or checkpoint) | `bash scripts/run_microduck_demo.sh --mock` |
-| B1c | MQTT → MuJoCo (`microduck_demo_part1`) | Rank → Execute best / `scripts/microduck_send.py` |
+| B1 | Streamlit planner (mock or checkpoint) | `bash scripts/run/run_microduck_demo.sh --mock` |
+| B1c | MQTT → MuJoCo (`microduck_demo_part1`) | Rank → Execute best / `scripts/run/microduck_send.py` |
 | B2 | Local sim captures + optional LoRA | See `docs/MICRODUCK_DEMO.md` |
 
 Actions: EMQX-legal `vx∈[0,0.25]`, `vy=0`, `yaw` only with `vx>0`.  

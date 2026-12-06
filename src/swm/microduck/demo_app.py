@@ -213,7 +213,7 @@ def main() -> None:
     jsonl = smoke_dir / "samples.jsonl"
     if not jsonl.is_file():
         st.error(
-            "Smoke data missing. Run: `python scripts/prepare_microduck_smoke.py`"
+            "Smoke data missing. Run: `python scripts/train/prepare_microduck_smoke.py`"
         )
         st.stop()
 
